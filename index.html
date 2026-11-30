@@ -112,6 +112,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .q.run{box-shadow:0 0 20px rgba(94,200,255,.35);animation:runp 2s ease-in-out infinite}
 @keyframes runp{50%{box-shadow:0 0 30px rgba(94,200,255,.55)}}
 .q-top{display:flex;align-items:center;gap:8px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}.er .chips{flex-direction:column}.q-top{flex-wrap:wrap}
 .chip{font:700 12px/1 Rajdhani,sans-serif;letter-spacing:.08em;padding:4px 6px;border:1px solid var(--sc);color:var(--sc);border-radius:3px;flex:none}
 .q-n{flex:1;font:700 18px/1.15 Rajdhani,sans-serif;overflow-wrap:anywhere}
 .q.done .q-n{color:var(--green)}
@@ -127,7 +128,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .q-btns{display:flex;gap:6px;margin-left:auto}
 .empty{text-align:center;color:var(--dim)}
 .rw p{margin:0;color:var(--dim);font-size:14px}
-.er{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid rgba(94,200,255,.12)}
+.er{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid rgba(94,200,255,.12)}
 .er:first-of-type{border-top:0}
 .er-t b{display:block;font:700 16px/1.15 Rajdhani,sans-serif;overflow-wrap:anywhere}
 .er-t span{font-size:12px;color:var(--dim)}
@@ -201,7 +202,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--glow);bo
 .ov-card .b{margin-top:18px;width:100%}
 .spk{position:fixed;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:var(--oc);box-shadow:0 0 10px var(--oc);z-index:51;pointer-events:none;animation:fly 1.2s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
-.flt{position:fixed;z-index:40;font:700 20px Rajdhani,sans-serif;color:var(--green);text-shadow:0 0 10px var(--green);pointer-events:none;animation:rise 1.1s ease-out forwards;transform:translateX(-50%)}
+.flt{position:fixed;z-index:40;white-space:nowrap;font:700 20px Rajdhani,sans-serif;color:var(--green);text-shadow:0 0 10px var(--green);pointer-events:none;animation:rise 1.1s ease-out forwards;transform:translateX(-50%)}
 @keyframes rise{to{transform:translate(-50%,-64px);opacity:0}}
 /* sheet, gate, toast */
 #sheet{position:fixed;inset:0;z-index:45;background:rgba(2,4,12,.72);display:none;align-items:flex-end;justify-content:center}
@@ -254,14 +255,15 @@ const rid=()=>Math.random().toString(36).slice(2,9);
 const LS='system.player.v2';
 const STATS={STR:{n:'Strength',c:'#ff6b6b'},AGI:{n:'Agility',c:'#4fe3a3'},VIT:{n:'Vitality',c:'#ffc940'},INT:{n:'Intelligence',c:'#7aa8ff'}};
 const RANKS=[{r:'E',l:1,c:'#9aa6bd'},{r:'D',l:10,c:'#4fe3a3'},{r:'C',l:20,c:'#4fb3ff'},{r:'B',l:35,c:'#a77bff'},{r:'A',l:50,c:'#ff5c8a'},{r:'S',l:75,c:'#ffc940'}];
+const gs=g=>{const a=(Array.isArray(g.stats)?g.stats:[g.stat]).filter(k=>STATS[k]);return a.length?a:['STR']};
 const rankOf=l=>RANKS.filter(x=>l>=x.l).pop();
 const nextRank=l=>RANKS.find(x=>x.l>l);
 const need=l=>100+20*(l-1);
 const PRESETS={easy:{n:'Easy',ex:[20,20,20,2]},normal:{n:'Normal',ex:[50,50,50,5]},hard:{n:'Hard',ex:[100,100,100,10]}};
 const EX=[['Push-ups','reps','STR',10],['Sit-ups','reps','VIT',10],['Squats','reps','STR',10],['Running','km','AGI',1]];
-const presetGoals=p=>EX.map((e,i)=>({id:rid(),name:e[0],target:PRESETS[p].ex[i],unit:e[1],stat:e[2],xp:20,step:e[3],timer:false})).concat([
-  {id:rid(),name:'Reading',target:20,unit:'pages',stat:'INT',xp:20,step:5,timer:false},
-  {id:rid(),name:'Deep work',target:120,unit:'min',stat:'INT',xp:30,step:15,timer:true}]);
+const presetGoals=p=>EX.map((e,i)=>({id:rid(),name:e[0],target:PRESETS[p].ex[i],unit:e[1],stat:e[2],stats:[e[2]],xp:20,step:e[3],timer:false})).concat([
+  {id:rid(),name:'Reading',target:20,unit:'pages',stat:'INT',stats:['INT'],xp:20,step:5,timer:false},
+  {id:rid(),name:'Deep work',target:120,unit:'min',stat:'INT',stats:['INT'],xp:30,step:15,timer:true}]);
 const TITLES=[
   {id:'weakest',n:'The Weakest Hunter',c:'Starting title',t:()=>true},
   {id:'awake',n:'Awakened',c:'Reach level 5',t:s=>s.level>=5},
@@ -303,8 +305,8 @@ function setProg(g,val){
   if(g.unit==='min')S.focus=Math.max(0,S.focus+(val-old));
   S.prog[g.id]=val;
   const was=!!S.done[g.id],now=val>=g.target;
-  if(now&&!was){S.done[g.id]=true;S.counts[g.stat]=(S.counts[g.stat]||0)+1;S.quests++;addXP(g.xp);floatXP(g.id,'+'+g.xp+' XP');SFX.quest();buzz(30)}
-  else if(!now&&was){S.done[g.id]=false;S.counts[g.stat]=Math.max(0,(S.counts[g.stat]||0)-1);S.quests=Math.max(0,S.quests-1);subXP(g.xp)}
+  if(now&&!was){S.done[g.id]=true;gs(g).forEach(k=>{S.counts[k]=(S.counts[k]||0)+1;S.stats[k]=(S.stats[k]||0)+1});S.quests++;addXP(g.xp);floatXP(g.id,'+'+g.xp+' XP · '+gs(g).map(k=>'+1 '+k).join(' '));SFX.quest();buzz(30)}
+  else if(!now&&was){S.done[g.id]=false;gs(g).forEach(k=>{S.counts[k]=Math.max(0,(S.counts[k]||0)-1);S.stats[k]=Math.max(1,(S.stats[k]||1)-1)});S.quests=Math.max(0,S.quests-1);subXP(g.xp)}
   checkClear();checkTitles();
 }
 function checkClear(){
@@ -359,6 +361,7 @@ function countdown(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const
 function sessClock(){if(!S.timer)return '';const s=Math.floor((Date.now()-S.timer.s)/1000);return (s>=3600?Math.floor(s/3600)+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)}
 const titleName=()=>(TITLES.find(t=>t.id===S.title)||TITLES[0]).n;
 const goal=id=>S.goals.find(g=>g.id===id);
+const chips=g=>gs(g).map(k=>`<span class="chip" style="--sc:${STATS[k].c}">${k}</span>`).join('');
 const doneCount=()=>S.goals.filter(g=>S.done[g.id]).length;
 
 /* views */
@@ -373,15 +376,15 @@ function vStatus(){
   <div class="xpm"><span>${S.xp} / ${nd} XP</span><span>${nr?'Rank '+nr.r+' at Lv '+nr.l:'Highest rank'}</span></div></div>
   <div class="g2"><div class="win mini"><div class="sys-h">Streak</div><div class="flame">${FLAME}<b>${S.streak}</b></div><div class="sub">Best ${S.best} day${S.best===1?'':'s'}</div></div>
   <div class="win mini"><div class="sys-h">Today</div><div class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="rb"/><circle cx="40" cy="40" r="34" class="rf" stroke-dasharray="${C}" stroke-dashoffset="${total?C*(1-dn/total):C}"/></svg><b>${dn}/${total}</b></div><div class="sub">${S.bonus?'All clear':'Quests cleared'}</div></div></div>
-  <div class="win"><div class="sys-h">Stats <span>${S.pts?'<em>'+S.pts+' points to spend</em>':'Level up to earn 3 points'}</span></div>
+  <div class="win"><div class="sys-h">Stats <span>${S.pts?'<em>'+S.pts+' points to spend</em>':'+1 per tagged quest cleared'}</span></div>
   ${Object.keys(STATS).map(k=>`<div class="st" style="--sc:${STATS[k].c}"><span class="sk">${k}</span><span class="sn">${STATS[k].n}</span><b>${S.stats[k]}</b>${S.pts?`<button class="b sm" data-a="stat" data-k="${k}" aria-label="Add a point to ${STATS[k].n}">+</button>`:'<span></span>'}</div>`).join('')}</div>
   <div class="win"><div class="sys-h">Titles <span>${S.titles.length} of ${TITLES.length} unlocked</span></div>
   <div class="titles">${TITLES.map(t=>{const u=S.titles.includes(t.id);return `<button class="tt ${u?'':'lock'} ${S.title===t.id?'on':''}" ${u?`data-a="title" data-t="${t.id}"`:'disabled'}><b>${esc(t.n)}</b><span>${u?(S.title===t.id?'Equipped':'Tap to equip'):esc(t.c)}</span></button>`}).join('')}</div></div>`;
 }
 function qCard(g){
-  const v=live(g),d=!!S.done[g.id],pct=Math.min(100,v/g.target*100),run=!!(S.timer&&S.timer.id===g.id),st=STATS[g.stat]||STATS.STR;
+  const v=live(g),d=!!S.done[g.id],pct=Math.min(100,v/g.target*100),run=!!(S.timer&&S.timer.id===g.id),st=STATS[gs(g)[0]];
   return `<div class="q ${d?'done':''} ${run?'run':''}" data-id="${g.id}" style="--sc:${st.c}">
-  <div class="q-top"><span class="chip">${g.stat}</span><b class="q-n">${esc(g.name)}</b><span class="q-x">${d?'CLEAR':'+'+g.xp+' XP'}</span></div>
+  <div class="q-top">${chips(g)}<b class="q-n">${esc(g.name)}</b><span class="q-x">${d?'CLEAR':'+'+g.xp+' XP'}</span></div>
   <div class="q-bar"><i style="width:${pct}%"></i></div>
   <div class="q-row"><button class="q-v" data-a="val" aria-label="Set progress for ${esc(g.name)}"><b>${fmtV(v,g.unit)}</b> / ${fmtV(g.target,g.unit)} ${esc(g.unit)}${run?' <em class="tm">'+sessClock()+'</em>':''}</button>
   <div class="q-btns"><button class="b sm" data-a="dec" aria-label="Subtract ${fmtV(g.step,g.unit)}">−</button>${g.timer?`<button class="b sm ${run?'pri':''}" data-a="tmr">${run?'Pause':'Start'}</button>`:''}<button class="b sm" data-a="inc">+${fmtV(g.step,g.unit)}</button><button class="b sm ok" data-a="fin" aria-label="Complete ${esc(g.name)}">✓</button></div></div></div>`;
@@ -400,7 +403,7 @@ function vQuests(){
 }
 function vEdit(){
   return `<div class="win"><div class="sys-h">Edit quests <span>Changes apply from today</span></div>
-  ${S.goals.length?S.goals.map((g,i)=>`<div class="er" data-id="${g.id}" style="--sc:${(STATS[g.stat]||STATS.STR).c}"><span class="chip">${g.stat}</span><div class="er-t"><b>${esc(g.name)}</b><span>${fmtV(g.target,g.unit)} ${esc(g.unit)} · +${g.xp} XP${g.timer?' · timer':''}</span></div><button class="b sm" data-a="up" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="b sm" data-a="down" ${i<S.goals.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="b sm" data-a="gedit">Edit</button></div>`).join(''):'<p class="sub">No quests yet.</p>'}
+  ${S.goals.length?S.goals.map((g,i)=>`<div class="er" data-id="${g.id}" style="--sc:${STATS[gs(g)[0]].c}"><span class="chips">${chips(g)}</span><div class="er-t"><b>${esc(g.name)}</b><span>${fmtV(g.target,g.unit)} ${esc(g.unit)} · +${g.xp} XP${g.timer?' · timer':''}</span></div><button class="b sm" data-a="up" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="b sm" data-a="down" ${i<S.goals.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="b sm" data-a="gedit">Edit</button></div>`).join(''):'<p class="sub">No quests yet.</p>'}
   <button class="b wide pri" data-a="add">+ Add quest</button></div>
   <div class="win"><div class="sys-h">Workout difficulty <span>Sets push-ups, sit-ups, squats and running</span></div>
   <div class="seg3">${Object.keys(PRESETS).map(p=>`<button class="b" data-a="preset" data-p="${p}">${PRESETS[p].n}<small>${PRESETS[p].ex[0]} reps · ${PRESETS[p].ex[3]} km</small></button>`).join('')}</div></div>
@@ -430,7 +433,8 @@ function vSet(){
   <div class="row" style="margin-top:12px"><button class="b" data-a="bk">Copy backup code</button><button class="b" data-a="rs">Restore backup</button></div><div id="bkArea"></div></div>
   <div class="win"><div class="sys-h">How the System works</div><ul class="how">
   <li>Each cleared quest gives its XP. Clear all of them for +50 XP and +1 streak day.</li>
-  <li>Each level needs 20 XP more than the last and gives 3 stat points.</li>
+  <li>Clearing a quest gives +1 to every stat it's tagged with (a gym session can train STR, AGI and VIT at once).</li>
+  <li>Each level needs 20 XP more than the last and gives 3 bonus stat points to spend.</li>
   <li>Ranks: E, then D at Lv 10, C at 20, B at 35, A at 50, S at 75.</li>
   <li>Quests reset at midnight. An unfinished day resets your streak.</li>
   <li>Tap a quest's number to type an exact amount.</li></ul></div>
@@ -447,7 +451,7 @@ function commit(){save();render();runQueue()}
 function runQueue(){if(ovBusy||!Q.length||!S.name||$('#gate').classList.contains('on'))return;showOv(Q.shift())}
 function showOv(it){
   ovBusy=true;let h='',col='#5ec8ff';
-  if(it.k==='level'){h=`<div class="ov-tag">System notice</div><div class="ov-big">LEVEL UP</div><div class="ov-num"><s>${it.from}</s><span>›</span><b>${it.to}</b></div><p>+${(it.to-it.from)*3} stat points ready on your Status screen.</p>`;SFX.level();buzz([40,40,90])}
+  if(it.k==='level'){h=`<div class="ov-tag">System notice</div><div class="ov-big">LEVEL UP</div><div class="ov-num"><s>${it.from}</s><span>›</span><b>${it.to}</b></div><p>+${(it.to-it.from)*3} bonus stat points ready on your Status screen.</p>`;SFX.level();buzz([40,40,90])}
   else if(it.k==='rank'){col=it.r.c;h=`<div class="ov-tag">Rank up</div><div class="ov-rank">${it.r.r}</div><p>You are now ${'EAS'.includes(it.r.r)?'an':'a'} ${it.r.r}-Rank Hunter.</p>`;SFX.rank();buzz([80,60,180])}
   else if(it.k==='clear'){col='#4fe3a3';h=`<div class="ov-tag">Daily quest</div><div class="ov-big">CLEARED</div><p>+50 bonus XP. Streak: ${S.streak} day${S.streak===1?'':'s'}.</p>`;SFX.clear();buzz([30,30,30,30,100])}
   else if(it.k==='title'){col='#ffc940';h=`<div class="ov-tag">Title acquired</div><div class="ov-big sm">${esc(it.t.n)}</div><p>${esc(it.t.c)}. Equip it from Status.</p>`;SFX.quest()}
@@ -460,16 +464,16 @@ function showOv(it){
 function closeOv(){$('#ov').classList.remove('on');ovBusy=false;setTimeout(()=>{runQueue();if(!ovBusy)render()},280)}
 
 /* sheets */
-let sheetId=null,sheetStat='STR',delArm=false;
+let sheetId=null,sheetStats=['STR'],delArm=false;
 function openSheet(html){$('#sheetIn').innerHTML=html;$('#sheet').classList.add('on')}
 function closeSheet(){$('#sheet').classList.remove('on');sheetId=null;delArm=false}
 function goalSheet(id){
   const g=id?goal(id):{name:'',target:10,unit:'reps',stat:'STR',xp:20,step:1,timer:false};
-  sheetId=id;sheetStat=g.stat;delArm=false;
+  sheetId=id;sheetStats=gs(g).slice();delArm=false;
   openSheet(`<h3>${id?'Edit quest':'New quest'}</h3>
   <label class="fld">Quest name<input id="fName" maxlength="40" value="${esc(g.name)}" placeholder="e.g. Solve DSA problems" autocomplete="off"></label>
   <div class="two"><label class="fld">Daily target<input id="fTarget" type="number" inputmode="decimal" min="0" step="any" value="${g.target}"></label><label class="fld">Unit<input id="fUnit" list="units" maxlength="12" value="${esc(g.unit)}"></label></div>
-  <div class="fld">Trains</div><div class="seg4">${Object.keys(STATS).map(k=>`<button class="b ${k===g.stat?'sel':''}" data-a="pick" data-k="${k}" style="color:${STATS[k].c}">${k}</button>`).join('')}</div>
+  <div class="fld">Trains (tap one or more; each gets +1 when you clear it)</div><div class="seg4">${Object.keys(STATS).map(k=>`<button class="b ${sheetStats.includes(k)?'sel':''}" aria-pressed="${sheetStats.includes(k)}" data-a="pick" data-k="${k}" style="color:${STATS[k].c}">${k}</button>`).join('')}</div>
   <div class="two"><label class="fld">XP reward<select id="fXp">${[10,20,30,40,50].map(x=>`<option ${x===g.xp?'selected':''}>${x}</option>`).join('')}</select></label><label class="fld">The + button adds<input id="fStep" type="number" inputmode="decimal" min="0" step="any" value="${g.step}"></label></div>
   <button class="tg ${g.timer?'on':''}" data-a="ftimer" id="fTimer" aria-pressed="${!!g.timer}"><span><b>Timer quest</b><small>Start and pause a timer; counts minutes</small></span><i></i></button>
   <div class="row" style="margin-top:12px"><button class="b" data-a="cancel">Cancel</button><button class="b pri" data-a="gsave">Save</button></div>
@@ -503,19 +507,19 @@ document.addEventListener('click',e=>{
     case 'add':goalSheet(null);return;
     case 'gedit':if(g)goalSheet(g.id);return;
     case 'up':case 'down':{if(!g)return;const i=S.goals.indexOf(g),j=a==='up'?i-1:i+1;if(j<0||j>=S.goals.length)return;S.goals.splice(i,1);S.goals.splice(j,0,g);commit();return}
-    case 'pick':sheetStat=b.dataset.k;document.querySelectorAll('[data-a="pick"]').forEach(x=>x.classList.toggle('sel',x===b));return;
+    case 'pick':{const k=b.dataset.k,i=sheetStats.indexOf(k);if(i>=0){if(sheetStats.length===1){toast('Pick at least one stat');return}sheetStats.splice(i,1)}else sheetStats.push(k);sheetStats.sort((x,y)=>Object.keys(STATS).indexOf(x)-Object.keys(STATS).indexOf(y));b.classList.toggle('sel',i<0);b.setAttribute('aria-pressed',i<0);return}
     case 'ftimer':{const on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(on){$('#fUnit').value='min'}return}
     case 'cancel':closeSheet();return;
     case 'gsave':{
       const name=$('#fName').value.trim(),target=parseFloat($('#fTarget').value),step=parseFloat($('#fStep').value),timer=$('#fTimer').classList.contains('on');
       if(!name){$('#fName').classList.add('shake');setTimeout(()=>$('#fName').classList.remove('shake'),400);$('#fName').focus();return}
       if(!(target>0)){$('#fTarget').focus();return}
-      const d={name,target,unit:timer?'min':($('#fUnit').value.trim()||'times'),stat:sheetStat,xp:parseInt($('#fXp').value,10)||20,step:step>0?step:1,timer};
+      const d={name,target,unit:timer?'min':($('#fUnit').value.trim()||'times'),stat:sheetStats[0],stats:sheetStats.slice(),xp:parseInt($('#fXp').value,10)||20,step:step>0?step:1,timer};
       if(sheetId){Object.assign(goal(sheetId),d)}else{const ng=Object.assign({id:rid()},d);S.goals.push(ng);S.prog[ng.id]=0}
       if(!timer&&S.timer&&S.timer.id===sheetId)stopTimer();
       reconcile();closeSheet();toast('Quest saved');commit();return}
     case 'gdel':{if(!delArm){delArm=true;b.textContent='Tap again to delete';return}const id=sheetId;if(S.timer&&S.timer.id===id)S.timer=null;S.goals=S.goals.filter(x=>x.id!==id);delete S.prog[id];delete S.done[id];checkClear();closeSheet();toast('Quest deleted');commit();return}
-    case 'preset':{const ex=PRESETS[b.dataset.p].ex;EX.forEach((e,i)=>{const f=S.goals.find(x=>x.name.toLowerCase()===e[0].toLowerCase());if(f)f.target=ex[i];else{const ng={id:rid(),name:e[0],target:ex[i],unit:e[1],stat:e[2],xp:20,step:e[3],timer:false};S.goals.push(ng);S.prog[ng.id]=0}});reconcile();toast(PRESETS[b.dataset.p].n+' difficulty set');commit();return}
+    case 'preset':{const ex=PRESETS[b.dataset.p].ex;EX.forEach((e,i)=>{const f=S.goals.find(x=>x.name.toLowerCase()===e[0].toLowerCase());if(f)f.target=ex[i];else{const ng={id:rid(),name:e[0],target:ex[i],unit:e[1],stat:e[2],stats:[e[2]],xp:20,step:e[3],timer:false};S.goals.push(ng);S.prog[ng.id]=0}});reconcile();toast(PRESETS[b.dataset.p].n+' difficulty set');commit();return}
     case 'stat':if(S.pts>0){S.stats[b.dataset.k]++;S.pts--;SFX.tick();buzz(15);commit()}return;
     case 'title':S.title=b.dataset.t;SFX.tick();toast('Title equipped');commit();return;
     case 'tgl':S[b.dataset.k]=!S[b.dataset.k];commit();if(b.dataset.k==='sound'&&S.sound)SFX.quest();return;
